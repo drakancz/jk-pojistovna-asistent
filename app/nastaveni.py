@@ -51,6 +51,9 @@ class Nastaveni(BaseSettings):
     # Jen pro testy: obnova ukázky na požádání hlavičkou X-Obnova-Ukazky.
     # Na Railway se nezadává.
     ukazka_test_obnova: bool = False
+    # Jen pro testy: adresa /_test/cteni-zastarale (opakované čtení po
+    # aktualizaci bez restartu serveru). Na Railway se nezadává.
+    test_cteni_zastarale: bool = False
 
 
 @lru_cache

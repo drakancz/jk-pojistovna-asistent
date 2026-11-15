@@ -10,7 +10,7 @@ AI vytěží údaje do formuláře, který člověk zkontroluje a potvrdí.
 
 Je to ukázka do portfolia, všechny dokumenty a údaje jsou vymyšlené.
 
-**Vyzkoušejte si to:** _odkaz na živou ukázku doplním_ — na přihlašovací
+**Vyzkoušejte si to:** [živá ukázka](https://asistent-dokumenty-dev.up.railway.app/prihlaseni) (po nečinnosti se probouzí až půl minuty) — na přihlašovací
 stránce stačí kliknout na „Vyzkoušet jako Klient / Pracovník likvidace /
 Administrátor“.
 
@@ -126,7 +126,7 @@ kromě odpovědí asistenta a čtení skenů.
 docker compose --profile test run --rm e2e
 ```
 
-**110 testů** s vlastní databází a serverem; hesla účtů se vymyslí při
+**114 testů** s vlastní databází a serverem; hesla účtů se vymyslí při
 každém běhu. Místo Anthropicu odpovídá napodobenina, takže nic neodchází
 ven a test zjistí, co by k AI odešlo. Hlídají hlavně oprávnění (klient se
 k cizí smlouvě nedostane ani přes asistenta), podvržené soubory, limity,

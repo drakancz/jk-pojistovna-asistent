@@ -169,6 +169,9 @@ class Dokument(Zaklad):
     chyba_cteni: Mapped[str | None] = mapped_column(String(200))
     precteno: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     pocet_stran: Mapped[int | None] = mapped_column(Integer)
+    # Kterou verzí čtení (`cteni.VERZE_CTENI`) se dokument přečetl. Po opravě
+    # čtení start aplikace běžná PDF se starší verzí přečte znovu (12. 11. 2026).
+    verze_cteni: Mapped[int] = mapped_column(Integer, nullable=False, server_default="1")
 
     klient: Mapped[Uzivatel | None] = relationship(foreign_keys=[klient_id], lazy="joined")
 

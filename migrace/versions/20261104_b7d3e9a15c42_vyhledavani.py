@@ -4,9 +4,9 @@ Revize: b7d3e9a15c42
 Předchozí: a2c7e1f04b31
 Vytvořeno: 2026-11-04
 
-Rozšíření `vector` smí na sdíleném Postgresu zapnout jen správce
-serveru (není „trusted“). Před prvním nasazením ho správce zapne jednou
-v databázi asistenta (CREATE EXTENSION vector); tady
+Rozšíření `vector` smí na sdíleném Postgresu Railway zapnout jen správce
+serveru (není „trusted“). Před prvním nasazením ho Jakub zapne jednou
+v databázi asistenta (postup v CLAUDE.md, oddíl Vyhledávání); tady
 `IF NOT EXISTS` pak projde bez dalších práv. Místně a v testech je
 uživatel databáze správcem, takže ho migrace zapne sama.
 """

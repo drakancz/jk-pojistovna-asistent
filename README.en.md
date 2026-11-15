@@ -11,7 +11,7 @@ from scanned claim forms into a form that a person reviews and confirms.
 It is a portfolio demo; all documents and data are made up. The app and
 the documents are in Czech.
 
-**Try it:** _live demo link coming soon_ — on the sign-in page, just click
+**Try it:** [live demo](https://asistent-dokumenty-dev.up.railway.app/prihlaseni) (wakes up from sleep in up to half a minute) — on the sign-in page, just click
 “Vyzkoušet jako Klient / Pracovník likvidace / Administrátor” (client /
 claims handler / administrator).
 
@@ -135,7 +135,7 @@ and reading scans.
 docker compose --profile test run --rm e2e
 ```
 
-**110 tests** with their own database and server; account passwords are
+**114 tests** with their own database and server; account passwords are
 generated for every run. A stand-in answers instead of Anthropic, so
 nothing leaves the machine and the test can see what would have been sent
 to the AI. They mainly guard permissions (a client cannot reach another

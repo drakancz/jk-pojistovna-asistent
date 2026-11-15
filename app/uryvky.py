@@ -25,6 +25,10 @@ _NADPIS = re.compile(
     rf"^(Článek \d+\b.*|\d+(\.\d+)*\.? [{_VELKE}].*)$"
 )
 _STRANA = re.compile(r"^Strana \d+ z \d+$")
+# Tři a víc mezer uvnitř řádku = hranice sloupců tabulky (PDF čtené podle
+# rozložení). „z toho akutní zubní ošetření | 10 000 Kč | 10 000 Kč“ drží
+# název řádku a hodnoty pohromadě; rozlámané po buňkách je hledání nenašlo.
+_SLOUPCE = re.compile(r"(?<=\S) {3,}(?=\S)")
 
 
 @dataclass(frozen=True)
@@ -45,8 +49,14 @@ def je_nadpis(radek: str) -> bool:
     )
 
 
+def _normalizuj(surovy: str) -> str:
+    """Řádek bez okrajových mezer, sloupce tabulky spojené „ | “, jinak
+    jedna mezera."""
+    return " ".join(_SLOUPCE.sub(" | ", surovy.strip()).split())
+
+
 def _vzor(radek: str) -> str:
-    return re.sub(r"\d+", "#", radek.strip())
+    return re.sub(r"\d+", "#", _normalizuj(radek))
 
 
 def opakovane_radky(stranky: list[str]) -> set[str]:
@@ -63,7 +73,7 @@ def _radky(text: str, vynechat: set[str]) -> list[str]:
     vysledek: list[str] = []
     odrazka = False
     for surovy in text.splitlines():
-        radek = " ".join(surovy.split())
+        radek = _normalizuj(surovy)
         if not radek or _STRANA.match(radek) or _vzor(radek) in vynechat:
             continue
         if radek == "•":

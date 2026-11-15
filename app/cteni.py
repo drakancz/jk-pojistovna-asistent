@@ -23,7 +23,7 @@ from sqlalchemy import delete, select, update
 
 from app import hledani, ocr, vytezeni
 from app.db import nove_sezeni
-from app.modely import Dokument, DruhDokumentu, StavCteni, Strana, Uryvek, Vytezeni
+from app.modely import Audit, Dokument, DruhDokumentu, StavCteni, Strana, Uryvek, Vytezeni
 from app.nastaveni import nastaveni
 from app.soubory import PDF
 from app.uryvky import rozdel
@@ -33,6 +33,10 @@ log = logging.getLogger(__name__)
 # Stránka PDF s méně znaky než tolik se bere jako sken (bez textové vrstvy).
 MIN_ZNAKU_TEXTU = 20
 MAX_STRAN = 500
+# Verze čtení. **Po změně, která mění text nebo úryvky z PDF, ji zvyš** —
+# start aplikace pak běžná PDF přečte znovu (`precti_zastarale()`).
+# 1 = do 12. 11. 2026, 2 = řádek tabulky pohromadě (sloupce „ | “).
+VERZE_CTENI = 2
 
 _fronta = ThreadPoolExecutor(max_workers=2, thread_name_prefix="cteni")
 
@@ -70,6 +74,62 @@ def naplanuj_cekajici() -> None:
             naplanuj(dokument_id)
 
 
+def precti_zastarale() -> list[int]:
+    """Po startu aplikace: dokumenty přečtené starší verzí čtení přečte znovu.
+
+    Jen běžná PDF bez OCR — čtou se zdarma a ke Claudovi nic neodejde.
+    Skeny a hlášení škody se znovu nečtou: přepis by se znovu platil (a bez
+    klíče by dokument o text přišel) a vytěžené údaje by se mohly změnit.
+    Jen se označí novou verzí. Podmíněný zápis = bezpečné pustit vícekrát.
+    Vrací id dokumentů předaných ke čtení."""
+    with nove_sezeni() as db:
+        zastarale = db.execute(
+            select(Dokument.id, Dokument.druh, Dokument.typ_obsahu).where(
+                Dokument.stav_cteni == StavCteni.PRECTENO,
+                Dokument.verze_cteni < VERZE_CTENI,
+            )
+        ).all()
+        if not zastarale:
+            return []
+        s_ocr = set(
+            db.scalars(
+                select(Strana.dokument_id)
+                .where(Strana.dokument_id.in_([d.id for d in zastarale]), Strana.ocr.is_(True))
+                .distinct()
+            )
+        )
+        znovu: list[int] = []
+        for dokument_id, druh, typ in zastarale:
+            podminka = (
+                Dokument.id == dokument_id,
+                Dokument.stav_cteni == StavCteni.PRECTENO,
+                Dokument.verze_cteni < VERZE_CTENI,
+            )
+            if druh == DruhDokumentu.HLASENI or typ != PDF or dokument_id in s_ocr:
+                db.execute(update(Dokument).where(*podminka).values(verze_cteni=VERZE_CTENI))
+                continue
+            zmeneno = db.execute(
+                update(Dokument).where(*podminka).values(stav_cteni=StavCteni.CEKA, chyba_cteni=None)
+            ).rowcount
+            if zmeneno:
+                znovu.append(dokument_id)
+                db.add(
+                    Audit(
+                        uzivatel_id=None,
+                        akce="dokument_cten_po_aktualizaci",
+                        podrobnosti={"dokument_id": dokument_id, "verze": VERZE_CTENI},
+                    )
+                )
+        db.commit()
+    for dokument_id in znovu:
+        naplanuj(dokument_id)
+    if znovu:
+        # warning, ne info: bez nastavení logování by se info nevypsalo a po
+        # nasazení se podle téhle řádky v logu Railway ověřuje, že čtení proběhlo.
+        log.warning("Po aktualizaci čtení (verze %s) se znovu čte %s dokumentů", VERZE_CTENI, len(znovu))
+    return znovu
+
+
 def _bezpecne_precti(dokument_id: int) -> None:
     try:
         precti(dokument_id)
@@ -94,7 +154,10 @@ def _stranky_pdf(obsah: bytes) -> list[tuple[str | None, bytes]]:
     vysledek: list[tuple[str | None, bytes]] = []
     for strana in stranky:
         try:
-            text = strana.extract_text() or ""
+            # Podle rozložení: řádek tabulky zůstane na jednom řádku (sloupce
+            # oddělené mezerami), ne rozlámaný po buňkách. Sloupce pak spojí
+            # „ | “ funkce `uryvky._radky`.
+            text = strana.extract_text(extraction_mode="layout") or ""
         except PyPdfError:
             text = ""
         if len(text.strip()) >= MIN_ZNAKU_TEXTU:
@@ -178,6 +241,7 @@ def precti(dokument_id: int) -> None:
                 chyba_cteni=chyba,
                 pocet_stran=len(texty) if stav == StavCteni.PRECTENO else None,
                 precteno=datetime.now(UTC) if stav == StavCteni.PRECTENO else None,
+                verze_cteni=VERZE_CTENI if stav == StavCteni.PRECTENO else Dokument.verze_cteni,
             )
         ).rowcount
         if not zapsano:

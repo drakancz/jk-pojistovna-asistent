@@ -23,7 +23,9 @@ from app.sablony import stranka
 async def zivot(_: FastAPI):
     # Dočíst dokumenty, které zůstaly rozečtené po restartu serveru.
     cteni.naplanuj_cekajici()
-    # Totéž pro vytěžení údajů z hlášení škody (krok 4B).
+    # Po opravě čtení přečíst znovu běžná PDF přečtená starší verzí (zdarma).
+    cteni.na_pozadi(cteni.precti_zastarale)
+    # Dočíst i rozpracované vytěžení údajů z hlášení škody (krok 4B).
     vytezeni.naplanuj_cekajici()
     # Načíst vyhledávací model a doplnit otisky starším úryvkům (na pozadí).
     cteni.na_pozadi(hledani.priprav)
@@ -108,3 +110,9 @@ app.include_router(dokumenty.router)
 app.include_router(hledani_routy.router)
 app.include_router(asistent_routy.router)
 app.include_router(hlaseni.router)
+# Jen pro testy (TEST_CTENI_ZASTARALE=1 u testovacího serveru). Bez nastavení
+# adresa vůbec neexistuje.
+if nastaveni().test_cteni_zastarale:
+    from app.routy import testy as testy_routy
+
+    app.include_router(testy_routy.router)
