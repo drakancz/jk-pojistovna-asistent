@@ -15,6 +15,6 @@ with engine().begin() as s:
     s.execute(text("CREATE SCHEMA public"))
 PY
 alembic upgrade head
-python -m app.prikazy obnov-ukazku
+python -m app.prikazy obnov-ukazku --s-navrhy
 exec uvicorn app.main:app --host 0.0.0.0 --port 8300 \
   --proxy-headers --forwarded-allow-ips '*' --no-server-header

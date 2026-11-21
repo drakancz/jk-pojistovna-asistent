@@ -58,6 +58,7 @@ SVOJE = set(
     svuj svoje sveho svemu svem svym svoji svou svych svymi sva sve""".split()
 )
 VLASTNICH_NAVIC = 3  # kolik úryvků vlastní smlouvy se přidá k nalezeným
+CELYCH_SMLUV_MAX = 24  # strop úryvků celých smluv pro návrh podpory (smlouva má 6–7)
 
 _model: "_Model | None" = None
 _zamek = threading.Lock()
@@ -167,10 +168,15 @@ def viditelne_dokumenty(uzivatel: Uzivatel) -> ColumnElement[bool]:
       nenajde ani svoje — ta jsou jen pro likvidaci a administrátora.
       Cizí smlouva se tak z databáze vůbec nenačte, a nemůže proto
       odejít ani do AI (hlídá `testy/test_klient.py`).
+    - Pracovník podpory (krok 7A, Jakub 21. 11. 2026): jen pojistné
+      podmínky. Smlouvy toho klienta, jehož dotaz právě řeší, dostane jen
+      u toho dotazu (krok 7B), hlášení škod nikdy.
     - Jakákoli jiná role nic.
     """
     if uzivatel.role in (Role.ADMIN, Role.LIKVIDACE):
         return true()
+    if uzivatel.role == Role.PODPORA:
+        return and_(Dokument.druh == DruhDokumentu.PODMINKY, Dokument.klient_id.is_(None))
     if uzivatel.role == Role.KLIENT:
         return or_(
             and_(Dokument.druh == DruhDokumentu.PODMINKY, Dokument.klient_id.is_(None)),
@@ -286,6 +292,29 @@ def _vlastni_smlouvy(
     return [i for i in kandidati if i not in nejlepsi][:VLASTNICH_NAVIC]
 
 
+def _cele_vlastni_smlouvy(db: Session, zaklad, nejlepsi: list[int]) -> list[int]:
+    """Všechny úryvky vlastních smluv a dodatků ke stejnému pojištění jako
+    nalezené úryvky — pro návrh odpovědi podpory.
+
+    Dotaz „vběhla mi srna, zaplatíte opravu?“ nemá „své auto“, takže
+    `_vlastni_smlouvy` se nezavolá, a i kdyby, tři úryvky nestačí: variantu
+    PLUS přinesl až dodatek (snímek skutečného návrhu 21. 11. 2026). Smlouva
+    má kolem 1 500 znaků, celá se vejde za zlomek haléře. `zaklad` má
+    podmínku oprávnění klienta, takže cizí smlouva sem nepřijde.
+    """
+    druhy_pojisteni = set(
+        db.scalars(
+            select(Dokument.pojisteni).join(Uryvek, Uryvek.dokument_id == Dokument.id).where(Uryvek.id.in_(nejlepsi))
+        )
+    )
+    if not druhy_pojisteni:
+        return []
+    dotaz = zaklad.where(Dokument.druh == DruhDokumentu.SMLOUVA, Dokument.pojisteni.in_(druhy_pojisteni)).order_by(
+        Dokument.id, Uryvek.strana, Uryvek.id
+    )
+    return [i for i in db.scalars(dotaz.limit(CELYCH_SMLUV_MAX)) if i not in nejlepsi]
+
+
 def _podle_vyznamu(db: Session, zaklad, otisk: np.ndarray | None) -> list[int]:
     if otisk is None:
         return []
@@ -303,9 +332,13 @@ def hledej(
     pocet: int = 5,
     klient: bool = False,
     doplnek: str | None = None,
+    cele_smlouvy: bool = False,
 ) -> list[Nalez]:
     """`klient=True`: otázka na „svou“ smlouvu přidá k nalezeným až
     `VLASTNICH_NAVIC` úryvků klientových smluv (`_vlastni_smlouvy`).
+
+    `cele_smlouvy=True` (návrh podpory): přidá celé vlastní smlouvy
+    a dodatky k nalezenému pojištění vždy, i bez „své“ v otázce.
 
     `doplnek`: otázka převedená do slov dokumentů (`asistent.hledaci_slova`).
     Hledá se jím podle významu i slov jako dalšími dvěma pořadími; původní
@@ -336,7 +369,9 @@ def hledej(
     nejlepsi = sorted(skore, key=lambda i: (-skore[i], i))[:pocet]
     if not nejlepsi:
         return []
-    if klient and pta_se_na_svoje(otazka):
+    if cele_smlouvy:
+        nejlepsi += _cele_vlastni_smlouvy(db, zaklad, nejlepsi)
+    elif klient and pta_se_na_svoje(otazka):
         nejlepsi += _vlastni_smlouvy(db, zaklad, nejlepsi, skore, otisk)
 
     radky = {

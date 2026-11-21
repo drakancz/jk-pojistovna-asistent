@@ -22,7 +22,16 @@ ADRESA = os.environ.get("ZAKLADNI_ADRESA_UKAZKY", "http://web-ukazka:8300")
 HESLO = "ukazka-JK-2026"
 CEKANI = 60_000
 HLASENI = "Hlášení škody ke smlouvě 1001 – odřené dveře na parkovišti"
-ROLE = {"admin": "Administrátor", "likvidace": "Pracovník likvidace", "klient": "Klient"}
+ROLE = {
+    "admin": "Administrátor",
+    "likvidace": "Pracovník likvidace",
+    "klient": "Klient",
+    "podpora": "Pracovník podpory",
+}
+# Ukázkové dotazy na podporu z noční obnovy (krok 7E, app/ukazka.py).
+SRNA = "v sobotu večer mi na silnici vběhla srna"
+SKLO = "prasklo mi čelní sklo na Octavii"
+SOBOTA = "můžu se na pobočce zastavit i v sobotu"
 
 
 @pytest.fixture
@@ -67,7 +76,7 @@ def id_hlaseni(page: Page) -> int:
     return int(page.url.rsplit("/", 1)[1])
 
 
-def test_prihlasovaci_stranka_nabizi_tri_role(kontext):
+def test_prihlasovaci_stranka_nabizi_ctyri_role(kontext):
     page = kontext().new_page()
     page.goto("/prihlaseni")
     ukazka = page.get_by_role("region", name="Vyzkoušejte ukázku")
@@ -77,7 +86,7 @@ def test_prihlasovaci_stranka_nabizi_tri_role(kontext):
     expect(page.get_by_text("Ukázka: firma JK pojišťovna i všechna data jsou vymyšlená")).to_be_visible()
 
 
-@pytest.mark.parametrize("role", ["admin", "likvidace", "klient"])
+@pytest.mark.parametrize("role", ["admin", "likvidace", "klient", "podpora"])
 def test_jednim_klikem_v_kazde_roli(kontext, role):
     page = vyzkouset(kontext().new_page(), role)
     expect(page.locator(".ucet")).to_contain_text(ROLE[role])
@@ -141,6 +150,76 @@ def test_limit_asistenta_na_navstevnika(kontext):
     expect(b.locator("#zbyva")).to_have_text("Zbývá vám dnes 2 z 2 otázek.")
 
 
+# --- Krok 7E: zákaznická podpora v ukázce (Jakub, 21. 11. 2026) ---------------
+# Obnova založí 6 dotazů: 3 čekají s návrhem od AI, 3 jsou zodpovězené
+# (2 upravené návrhy AI, 1 od nuly — beze změny ukázka neposílá).
+# Testy jdou po sobě: nejdřív se čte výchozí stav, pak návštěvník odpoví a obnova to v test_zz vrátí.
+
+
+def test_fronta_ukazky_ma_dotazy_s_navrhy_ai(kontext):
+    page = vyzkouset(kontext().new_page(), "podpora")
+    page.goto("/fronta")
+    expect(page.locator("#fronta tbody tr")).to_have_count(6)
+    expect(page.get_by_role("link", name="Nový (3)")).to_be_visible()
+    expect(page.get_by_role("link", name="Odpovězeno (3)")).to_be_visible()
+    # Návrhy připravila AI (v testech napodobenina), ne předem napsaný text.
+    for text in (SRNA, "teče voda ze stropu", "vypovědět pojištění auta"):
+        expect(page.locator("#fronta tbody tr", has_text=text)).to_contain_text("Připraven")
+    expect(page.locator("#fronta tbody tr", has_text=SRNA)).to_contain_text("Tomáš Beneš")
+
+    page.goto("/fronta/kvalita")
+    expect(page.locator("#pocet-celkem")).to_have_text("6")
+    expect(page.locator("#pocet-odpovezeno")).to_have_text("3")
+    for zpusob, pocet in (("beze_zmeny", "0"), ("upraveno", "2"), ("od_nuly", "1")):
+        expect(page.locator(f"#pocet-{zpusob}")).to_have_text(pocet)
+    expect(page.locator("#pocet-s-navrhem")).to_have_text("5")
+
+
+def test_klientka_ukazky_vidi_novou_odpoved(kontext):
+    page = vyzkouset(kontext().new_page(), "klient")
+    page.goto("/podpora")
+    dotaz = page.locator("#moje-dotazy li", has_text=SKLO)
+    expect(dotaz).to_contain_text("Nová odpověď")
+    # Dotazy Tomáše Beneše Petra nevidí.
+    expect(page.locator("#moje-dotazy")).not_to_contain_text(SRNA)
+    expect(page.locator("#moje-dotazy")).not_to_contain_text(SOBOTA)
+    dotaz.get_by_role("link").click()
+    expect(page.locator("#odpoved-podpory")).to_contain_text("odpověď napodobeniny")
+
+
+def test_podpora_v_ukazce_odpovi(kontext):
+    """Návštěvník v roli podpory smí odpovědět (noc to vrátí); ukázkový
+    administrátor dál jen prohlíží."""
+    page = vyzkouset(kontext().new_page(), "podpora")
+    page.goto("/fronta")
+    page.locator("#fronta tbody tr", has_text=SRNA).get_by_role("link").click()
+    pole = page.get_by_label("Text odpovědi", exact=True)
+    expect(pole).to_have_value(re.compile("odpověď napodobeniny"))
+    page.get_by_role("button", name="Odeslat klientovi").click()
+    expect(page.get_by_role("status")).to_contain_text("Odpověď je odeslaná")
+    expect(page.locator("#kdo-odpovedel")).to_contain_text("Host (podpora)")
+    expect(page.locator("#zpusob-odpovedi")).to_have_text("Beze změny")
+
+    admin = vyzkouset(kontext().new_page(), "admin")
+    admin.goto("/fronta")
+    radek = admin.locator("#fronta tbody tr", has_text="teče voda ze stropu")
+    radek.get_by_role("link").click()
+    expect(admin.get_by_role("button", name="Odeslat klientovi")).to_have_count(0)
+    cislo = admin.url.rsplit("/", 1)[1]
+    odpoved = odeslat(admin, f"/fronta/{cislo}/odpovedet", {"odpoved": "Podvržená odpověď"})
+    assert odpoved.status == 404
+
+
+@pytest.mark.telefon
+def test_fronta_ukazky_na_telefonu(kontext, playwright: Playwright):
+    zarizeni = dict(playwright.devices["Pixel 7"])
+    zarizeni.pop("default_browser_type", None)
+    page = vyzkouset(kontext(**zarizeni).new_page(), "podpora")
+    page.goto("/fronta")
+    expect(page.locator("#fronta tbody tr").first).to_be_visible()
+    bez_vodorovneho_posuvu(page)
+
+
 @pytest.mark.telefon
 def test_prihlaseni_ukazky_na_telefonu(kontext, playwright: Playwright):
     zarizeni = dict(playwright.devices["Pixel 7"])
@@ -159,6 +238,12 @@ def test_zz_obnova_vrati_opravy_a_odhlasi(kontext):
     page.get_by_label("Číslo smlouvy", exact=True).fill("9999")
     page.get_by_role("button", name="Uložit rozpracované").click()
     expect(page.locator("#stav-kontroly")).to_have_text("Rozpracováno")
+    # Návštěvník jako klientka pošle dotaz na podporu (krok 7A).
+    klientka = vyzkouset(kontext().new_page(), "klient")
+    klientka.goto("/podpora")
+    klientka.get_by_label("Váš dotaz", exact=True).fill("Dotaz návštěvníka ukázky")
+    klientka.get_by_role("button", name="Odeslat dotaz").click()
+    expect(klientka.locator("#text-dotazu")).to_have_text("Dotaz návštěvníka ukázky")
 
     # Obnova (v ukázce jednou za noc; tady na požádání).
     jiny = kontext().new_page()
@@ -171,3 +256,23 @@ def test_zz_obnova_vrati_opravy_a_odhlasi(kontext):
     page.goto(f"/hlaseni/{cislo}")
     expect(page.locator("#stav-kontroly")).to_have_text("Čeká na kontrolu")
     expect(page.get_by_label("Číslo smlouvy", exact=True)).to_have_value("1001")
+    # Dotazy návštěvníků na podporu noc smaže, ukázkové vrátí.
+    vyzkouset(klientka, "klient")
+    klientka.goto("/podpora")
+    expect(klientka.locator("#moje-dotazy")).not_to_contain_text("Dotaz návštěvníka ukázky")
+    expect(klientka.locator("#moje-dotazy li", has_text=SKLO)).to_contain_text("Nová odpověď")
+    # Odpověď návštěvníka v roli podpory (test výš) je pryč, návrh AI zpět
+    # (připravuje se na pozadí po obnově).
+    podpora = vyzkouset(kontext().new_page(), "podpora")
+    podpora.goto("/fronta")
+    expect(podpora.locator("#fronta tbody tr")).to_have_count(6)
+    hotovo = podpora.get_by_role("link", name="Odpovězeno (3)")
+    for _ in range(30):
+        if hotovo.count():
+            break
+        podpora.wait_for_timeout(1000)
+        podpora.reload()
+    expect(hotovo).to_be_visible()
+    radek = podpora.locator("#fronta tbody tr", has_text=SRNA)
+    expect(radek).to_contain_text("Nový")
+    expect(radek).to_contain_text("Připraven")

@@ -1,0 +1,39 @@
+{% extends "zaklad.html" %}
+{% set aktivni = "fronta" %}
+{% block titulek %}Fronta dotazů{% endblock %}
+{% block obsah %}
+<h1>Fronta dotazů</h1>
+<p><a href="/fronta/kvalita">Přehled kvality odpovědí →</a></p>
+<p class="tlumene">{% if uzivatel.role == "ADMIN" %}Dotazy klientů na podporu. Jako administrátor je jen prohlížíte — odpovídá pracovník podpory.{% else %}Dotazy klientů na podporu, nejnovější nahoře.{% endif %}</p>
+
+<nav class="zalozky" aria-label="Filtr podle stavu">
+  <a href="/fronta" {% if not filtr %}aria-current="page"{% endif %}>Všechny ({{ celkem }})</a>
+  {% for s, pocet in pocty.items() %}
+  <a href="/fronta?stav={{ s }}" {% if filtr == s %}aria-current="page"{% endif %}>{{ NAZVY_STAVU[s] }} ({{ pocet }})</a>
+  {% endfor %}
+</nav>
+
+<section class="karta" aria-labelledby="nadpis-fronta">
+  <h2 id="nadpis-fronta">{% if filtr %}{{ NAZVY_STAVU[filtr] }}{% else %}Všechny dotazy{% endif %}</h2>
+  {% if dotazy %}
+  <div class="tabulka-obal">
+    <table class="fronta" id="fronta">
+      <thead><tr><th>Dotaz</th><th>Klient</th><th>Odesláno</th><th>Stav</th><th>Návrh AI</th></tr></thead>
+      <tbody>
+        {% for d in dotazy %}
+        <tr>
+          <td data-popis="Dotaz"><a href="/fronta/{{ d.id }}" class="dotaz-text">{{ d.text|truncate(100) }}</a></td>
+          <td data-popis="Klient">{{ d.klient.jmeno }}</td>
+          <td data-popis="Odesláno">{{ d.vytvoreno|cas }}</td>
+          <td data-popis="Stav"><span class="stav stav-dotaz-{{ d.stav|lower }}">{{ NAZVY_STAVU[d.stav] }}</span></td>
+          <td data-popis="Návrh AI">{% if d.navrh %}Připraven ({{ d.navrh.zdroje|length }} {{ "citace" if d.navrh.zdroje|length < 5 else "citací" }}){% elif d.duvod %}<span class="tlumene">{{ DUVODY.get(d.duvod, d.duvod) }}</span>{% else %}<span class="tlumene">—</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="tlumene">Tady teď žádný dotaz není.</p>
+  {% endif %}
+</section>
+{% endblock %}

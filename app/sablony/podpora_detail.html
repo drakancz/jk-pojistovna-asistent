@@ -1,0 +1,27 @@
+{% extends "zaklad.html" %}
+{% set aktivni = "podpora" %}
+{% block titulek %}Dotaz na podporu{% endblock %}
+{% block obsah %}
+<p><a href="/podpora">← Všechny vaše dotazy</a></p>
+<h1>Dotaz na podporu</h1>
+{% if zprava %}<div class="upozorneni ok" role="status">{{ zprava }}</div>{% endif %}
+
+<section class="karta" aria-labelledby="nadpis-dotaz">
+  <h2 id="nadpis-dotaz">Váš dotaz</h2>
+  <p class="dotaz-meta">
+    <span class="stav stav-dotaz-{{ 'odpovezeno' if dotaz.stav == 'ODPOVEZENO' else 'ceka' }}" id="stav-dotazu">{{ NAZVY_STAVU[dotaz.stav] }}</span>
+    <span class="tlumene">odesláno {{ dotaz.vytvoreno|cas }}</span>
+  </p>
+  <p class="text-dotazu" id="text-dotazu">{{ dotaz.text }}</p>
+</section>
+
+<section class="karta" aria-labelledby="nadpis-odpoved">
+  <h2 id="nadpis-odpoved">Odpověď</h2>
+  {% if dotaz.stav == "ODPOVEZENO" %}
+  <p class="dotaz-meta tlumene">Podpora JK pojišťovny · {{ dotaz.odpovezeno|cas }}</p>
+  <p class="text-dotazu" id="odpoved-podpory">{{ dotaz.odpoved }}</p>
+  {% else %}
+  <p class="tlumene">Na odpovědi se pracuje. Jakmile ji podpora připraví, objeví se tady.</p>
+  {% endif %}
+</section>
+{% endblock %}

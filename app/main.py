@@ -15,7 +15,7 @@ from app import cteni, hledani, ukazka, vytezeni
 from app.nastaveni import nastaveni
 from app.opravneni import Neprihlasen
 from app.routy import asistent as asistent_routy
-from app.routy import dokumenty, hledani as hledani_routy, hlaseni, prehled, prihlaseni
+from app.routy import dokumenty, hledani as hledani_routy, hlaseni, podpora, prehled, prihlaseni
 from app.sablony import stranka
 
 
@@ -29,6 +29,10 @@ async def zivot(_: FastAPI):
     vytezeni.naplanuj_cekajici()
     # Načíst vyhledávací model a doplnit otisky starším úryvkům (na pozadí).
     cteni.na_pozadi(hledani.priprav)
+    # Živá ukázka (krok 7E): návrhy od AI k ukázkovým dotazům podpory,
+    # které založila obnova při startu (`obnov-ukazku` ve start.sh).
+    if ukazka.je_ukazka():
+        cteni.na_pozadi(ukazka.dopln_navrhy)
     yield
 
 
@@ -110,6 +114,7 @@ app.include_router(dokumenty.router)
 app.include_router(hledani_routy.router)
 app.include_router(asistent_routy.router)
 app.include_router(hlaseni.router)
+app.include_router(podpora.router)
 # Jen pro testy (TEST_CTENI_ZASTARALE=1 u testovacího serveru). Bez nastavení
 # adresa vůbec neexistuje.
 if nastaveni().test_cteni_zastarale:

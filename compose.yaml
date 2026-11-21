@@ -70,7 +70,8 @@ services:
       ANTHROPIC_BASE_URL: http://napodobenina:8200
       # Celkový denní limit asistenta nižší než na serveru (100), ať ho
       # test_zz_limit_celkem.py vyčerpá rychle. Limit na účet zůstává 20.
-      AI_LIMIT_CELKEM: "40"
+      # 70 od kroku 7D: limit čerpají i dotazy na podporu (40 nestačilo).
+      AI_LIMIT_CELKEM: "70"
       # Jen pro testy: opakované čtení po aktualizaci bez restartu
       # (app/routy/testy.py). Na Railway se nezadává.
       TEST_CTENI_ZASTARALE: "1"

@@ -185,7 +185,7 @@ def _blok(nalez: hledani.Nalez) -> dict:
     }
 
 
-def parametry(otazka: str, nalezy: list[hledani.Nalez]) -> dict:
+def parametry(otazka: str, nalezy: list[hledani.Nalez], pokyny: str = POKYNY) -> dict:
     """Parametry volání Claude. Stejné používá i evaluace (krok 5A), aby
     měřila přesně to, co dostane uživatel."""
     return {
@@ -196,7 +196,7 @@ def parametry(otazka: str, nalezy: list[hledani.Nalez]) -> dict:
         # necháváme adaptivní, úsilí řídí effort a limit má rezervu
         # (4096 výstupních tokenů Haiku ≈ 0,002 $).
         "max_tokens": 4096,
-        "system": POKYNY,
+        "system": pokyny,
         "thinking": {"type": "adaptive"},
         "output_config": {"effort": "medium"},
         "messages": [
@@ -246,9 +246,9 @@ def hledaci_slova(otazka: str) -> tuple[str | None, int, int]:
     return text or None, r.usage.input_tokens, r.usage.output_tokens
 
 
-def _zavolej(otazka: str, nalezy: list[hledani.Nalez]):
+def _zavolej(otazka: str, nalezy: list[hledani.Nalez], pokyny: str = POKYNY):
     try:
-        return _klient().messages.create(**parametry(otazka, nalezy))
+        return _klient().messages.create(**parametry(otazka, nalezy, pokyny))
     except anthropic.AuthenticationError as e:
         raise ChybaAsistenta("Klíč k Anthropicu je neplatný.") from e
     except anthropic.RateLimitError as e:
@@ -309,8 +309,11 @@ def zeptej_se(
     otazka: str,
     smi_videt: ColumnElement[bool],
     navstevnik: str | None = None,
+    pokyny: str = POKYNY,
+    cele_smlouvy: bool = False,
 ) -> Odpoved:
-    """Celý průběh otázky. Vyhazuje ChybaAsistenta s důvodem pro člověka."""
+    """Celý průběh otázky. Vyhazuje ChybaAsistenta s důvodem pro člověka.
+    `cele_smlouvy`: návrh podpory dostane celé smlouvy klienta (`hledani.hledej`)."""
     if not je_zapnuty():
         raise ChybaAsistenta("Asistent je vypnutý — na serveru chybí klíč k Anthropicu.")
     rezervace = _rezervuj(uzivatel.id, navstevnik)
@@ -319,13 +322,15 @@ def zeptej_se(
     try:
         slova, vstup, vystup = hledaci_slova(otazka)
         nalezy = hledani.hledej(
-            db, otazka, smi_videt, pocet=POCET_URYVKU, klient=uzivatel.role == Role.KLIENT, doplnek=slova
+            db, otazka, smi_videt, pocet=POCET_URYVKU, klient=uzivatel.role == Role.KLIENT,
+            doplnek=slova,
+            cele_smlouvy=cele_smlouvy,
         )
         if not nalezy:
             # Není z čeho odpovídat — odpověď se nevolá a dotaz se nepočítá.
             _zrus_rezervaci(rezervace)
             return Odpoved(casti=[Cast(text=NEVIM)], zdroje=[], poslane=[], nevim=True)
-        odpoved = _zavolej(otazka, nalezy)
+        odpoved = _zavolej(otazka, nalezy, pokyny)
     except BaseException:
         _zrus_rezervaci(rezervace)
         raise

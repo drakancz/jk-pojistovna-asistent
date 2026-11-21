@@ -3,7 +3,7 @@
 Veřejná registrace neexistuje. Hesla se nevymýšlejí v kódu ani v rozhovoru:
 každé je náhodné a zapíše se jen do souboru mimo repozitář.
 
-    python -m app.prikazy vyvojove-ucty            # tři účty pro vývoj
+    python -m app.prikazy vyvojove-ucty            # čtyři účty pro vývoj
     python -m app.prikazy zaloz-ucet --email … --jmeno … --role ADMIN
     python -m app.prikazy testove-ucty --soubor /stav/ucty.json   # jen testy
     python -m app.prikazy ukazkove-dokumenty      # 10 PDF a 5 skenů hlášení škody + 2 klienti
@@ -128,6 +128,7 @@ VYVOJOVE_UCTY = [
     ("admin@jk-pojistovna.test", "Alena Správcová", Role.ADMIN),
     ("likvidace@jk-pojistovna.test", "Libor Likvidátor", Role.LIKVIDACE),
     ("klient@jk-pojistovna.test", "Karel Klient", Role.KLIENT),
+    ("podpora@jk-pojistovna.test", "Pavla Podporová", Role.PODPORA),
 ]
 
 TESTOVE_UCTY = {
@@ -135,6 +136,7 @@ TESTOVE_UCTY = {
     "likvidace": ("likvidace@test.invalid", "Test Likvidace", Role.LIKVIDACE),
     "klient": ("klient@test.invalid", "Test Klient Jedna", Role.KLIENT),
     "klient2": ("klient2@test.invalid", "Test Klient Dva", Role.KLIENT),
+    "podpora": ("podpora@test.invalid", "Test Podpora", Role.PODPORA),
     # Jen pro test denního limitu asistenta (vyčerpá svých 20 otázek).
     "limit": ("limit@test.invalid", "Test Limit", Role.LIKVIDACE),
     # Klienti z dokumentů JK pojišťovny (krok 3B): testy založí účty dřív než
@@ -174,7 +176,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(prog="python -m app.prikazy")
     pod = parser.add_subparsers(dest="prikaz", required=True)
 
-    pod.add_parser("vyvojove-ucty", help="tři účty pro vývoj, hesla do data/ucty-vyvoj.txt")
+    pod.add_parser("vyvojove-ucty", help="čtyři účty pro vývoj, hesla do data/ucty-vyvoj.txt")
 
     jeden = pod.add_parser("zaloz-ucet", help="založí účet nebo mu nastaví nové heslo")
     jeden.add_argument("--email", required=True)
@@ -186,7 +188,8 @@ def main() -> None:
     test.add_argument("--soubor", required=True)
 
     pod.add_parser("ukazkove-dokumenty", help="10 PDF a 5 skenů hlášení JK pojišťovny, klienti Petra Malá a Tomáš Beneš")
-    pod.add_parser("obnov-ukazku", help="jen s UKAZKA=1: ukázkové účty, dokumenty (poprvé) a obnova dne")
+    obn = pod.add_parser("obnov-ukazku", help="jen s UKAZKA=1: ukázkové účty, dokumenty (poprvé) a obnova dne")
+    obn.add_argument("--s-navrhy", action="store_true", help="jen pro testy: návrhy AI k ukázkovým dotazům hned, ne na pozadí serveru")
 
     ev = pod.add_parser("evaluace", help="měření kvality asistenta (krok 5A): vyhledávání, s --odpovedi i odpovědi AI")
     ev.add_argument("--odpovedi", action="store_true", help="i odpovědi asistenta (potřebuje klíč, stojí haléře)")
@@ -210,6 +213,13 @@ def main() -> None:
         # (OCR skenů jen tentokrát, pak už se jen obnovují opravy).
         if not ukazka.ma_dokumenty():
             ukazkove_dokumenty(zapsat_hesla=False)
+            # Teprve teď existuje i druhý klient (Tomáš Beneš) — ukázkové
+            # dotazy podpory (krok 7E) se proto založí znovu, celé.
+            ukazka.obnov(vynutit=True)
+        if argumenty.s_navrhy:
+            # Testy: návrhy hotové dřív, než server naběhne (jinak by volání
+            # napodobeniny na pozadí překřížila první testy).
+            print(f"Návrhy k ukázkovým dotazům: {ukazka.dopln_navrhy()}")
         print("Ukázka obnovena." if obnoveno else "Ukázka už dnes obnovená je.")
         return
 

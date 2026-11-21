@@ -1,4 +1,4 @@
-"""Celkový denní limit asistenta (100 na serveru, v testech 40 přes
+"""Celkový denní limit asistenta (100 na serveru, v testech 70 přes
 AI_LIMIT_CELKEM). Soubor běží jako POSLEDNÍ (název test_zz…): po něm
 už asistent v testovacím běhu neodpoví nikomu.
 

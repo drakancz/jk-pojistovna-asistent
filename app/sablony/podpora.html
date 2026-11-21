@@ -1,0 +1,39 @@
+{% extends "zaklad.html" %}
+{% set aktivni = "podpora" %}
+{% block titulek %}Podpora{% endblock %}
+{% block obsah %}
+<h1>Podpora</h1>
+{% if chyba %}<div class="upozorneni chyba" role="alert">{{ chyba }}</div>{% endif %}
+
+<section class="karta" aria-labelledby="nadpis-novy">
+  <h2 id="nadpis-novy">Napište nám</h2>
+  <form method="post" action="/podpora">
+    <input type="hidden" name="csrf" value="{{ sezeni.csrf }}">
+    <label for="text">Váš dotaz</label>
+    <textarea id="text" name="text" rows="5" required maxlength="{{ max_delka }}"
+              aria-describedby="napoveda-dotaz">{{ text or '' }}</textarea>
+    <p class="napoveda" id="napoveda-dotaz">Odpoví vám pracovník podpory JK pojišťovny. Odpověď najdete tady na stránce. Nejvýš {{ max_delka }} znaků.</p>
+    <div class="akce"><button type="submit">Odeslat dotaz</button></div>
+  </form>
+</section>
+
+<section class="karta" aria-labelledby="nadpis-dotazy">
+  <h2 id="nadpis-dotazy">Vaše dotazy</h2>
+  {% if dotazy %}
+  <ul class="dotazy" id="moje-dotazy">
+    {% for d in dotazy %}
+    <li class="dotaz">
+      <a href="/podpora/{{ d.id }}" class="dotaz-text">{{ d.text|truncate(140) }}</a>
+      <p class="dotaz-meta">
+        <span class="stav stav-dotaz-{{ 'odpovezeno' if d.stav == 'ODPOVEZENO' else 'ceka' }}">{{ NAZVY_STAVU[d.stav] }}</span>
+        {% if d.stav == "ODPOVEZENO" and not d.precteno %}<span class="stav stav-nova-odpoved">Nová odpověď</span>{% endif %}
+        <span class="tlumene">odesláno {{ d.vytvoreno|cas }}</span>
+      </p>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="tlumene">Zatím jste nám nic nenapsali.</p>
+  {% endif %}
+</section>
+{% endblock %}

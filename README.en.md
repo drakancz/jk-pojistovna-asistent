@@ -7,13 +7,16 @@ claims staff ask about policy terms and contracts in plain language and get
 an answer **citing the document and page**. When the documents do not
 contain the answer, the assistant says “I don't know”. AI extracts data
 from scanned claim forms into a form that a person reviews and confirms.
+**Customer support:** for a client's question the AI drafts a cited reply,
+a support agent edits and sends it — the client never gets anything a person
+has not approved.
 
 It is a portfolio demo; all documents and data are made up. The app and
 the documents are in Czech.
 
 **Try it:** [live demo](https://asistent-dokumenty-dev.up.railway.app/prihlaseni) (wakes up from sleep in up to half a minute) — on the sign-in page, just click
-“Vyzkoušet jako Klient / Pracovník likvidace / Administrátor” (client /
-claims handler / administrator).
+“Vyzkoušet jako Klient / Pracovník likvidace / Pracovník podpory / Administrátor”
+(client / claims handler / support agent / administrator).
 
 ## Screenshots
 
@@ -31,13 +34,31 @@ the policy terms._
 | ------------------------------------------------------ | ---------------------------------------------------- |
 | ![Claim review](docs/snimky/hlaseni-kontrola.png)      | ![Client on a phone](docs/snimky/klient-telefon.png) |
 
-_The screenshots below the answer come from the test environment, where
-a stand-in answers instead of the AI (it filled in the form data)._
+_These four screenshots come from the test environment, where a stand-in
+answers instead of the AI (it filled in the form data)._
+
+### Customer support
+
+![An AI-drafted reply with citations that the support agent edits and sends](docs/snimky/podpora-navrh.png)
+
+_A real Claude Haiku draft for a demo question: the AI searched only this
+client's terms and contracts. The support agent edits the text and sends
+it; the client never sees the draft._
+
+| Question queue                                   | Quality overview                                     |
+| ------------------------------------------------ | ---------------------------------------------------- |
+| ![Queue](docs/snimky/podpora-fronta.png)          | ![Quality overview](docs/snimky/podpora-kvalita.png) |
+
+| Client on a phone: the reply from support                  |
+| ---------------------------------------------------------- |
+| ![Reply on a phone](docs/snimky/podpora-klient-telefon.png) |
 
 ## What it does
 
-- **Three roles:** client (only their own contracts), claims handler (all
-  documents and claims), administrator (document management).
+- **Four roles:** client (only their own contracts and questions), claims
+  handler (all documents and claims), support agent (the question queue;
+  contracts only of the client whose question they are handling),
+  administrator (document management; the queue is read-only).
 - **Document upload** (PDFs and scans), checked by the actual file content,
   not the extension.
 - **Reading text from PDFs and scans.** Claude Haiku reads a scan once, on
@@ -52,10 +73,20 @@ a stand-in answers instead of the AI (it filled in the form data)._
   a fixed structure. The claims handler corrects and confirms them in
   a form next to the scan. Every change is logged (who, when, the old and
   the new value).
+- **Customer support with a human in the loop:** a client sends a question
+  and the AI immediately drafts a reply with citations from their
+  documents. If it finds no answer there, the question is tagged “waiting
+  for a person” with the reason. The support agent edits and sends the
+  reply; both the AI draft and the sent version are stored, with who and
+  when. The client only sees the approved reply and a “New reply” badge.
+- **Support quality overview:** how many replies went out unchanged,
+  edited or written from scratch, average and typical response time, and
+  why the AI did not draft some replies.
 - **Quality measurement:** a set of 35 questions with correct answers and
   citations, automatic evaluation of both search and answers.
 - **Demo mode:** one-click sign-in, the administrator can only look, a
-  per-visitor question limit, data resets every night.
+  per-visitor question limit, data resets every night — including the
+  support queue, whose demo questions get fresh AI drafts.
 
 ## Interesting decisions
 
@@ -98,6 +129,14 @@ a stand-in answers instead of the AI (it filled in the form data)._
   overwritten; human corrections are stored separately. That makes it
   possible to measure the AI's accuracy even after review. Two people
   cannot overwrite each other's work with simultaneous edits.
+- **Support searches the client's documents, not the agent's.** The draft
+  is created with the permissions of the client who asked — another
+  client's contract never gets into it, even though the support agent may
+  generally see more. A test checks what was actually sent to the AI.
+- **AI quality in support is measured from everyday work.** Because both
+  the draft and the sent version are stored, the overview shows — without
+  any extra rating — how often the agent sent the draft as is, edited it,
+  or wrote from scratch.
 - **E-mails and phone numbers never reach the AI** — they are replaced with
   a placeholder before sending. A test against the AI stand-in checks it.
 - **Cheap to run:** a small model (Claude Haiku), daily limits, each scan
@@ -123,7 +162,7 @@ docker compose up -d
 docker compose run --rm web python -m app.prikazy vyvojove-ucty
 ```
 
-The app runs at http://localhost:8000. The passwords of the three
+The app runs at http://localhost:8000. The passwords of the four
 development accounts (one per role) are random and are written to
 `data/ucty-vyvoj.txt` — there is no password in the code. Without the
 `ANTHROPIC_API_KEY` key everything works except the assistant's answers
@@ -135,7 +174,7 @@ and reading scans.
 docker compose --profile test run --rm e2e
 ```
 
-**114 tests** with their own database and server; account passwords are
+**146 tests** with their own database and server; account passwords are
 generated for every run. A stand-in answers instead of Anthropic, so
 nothing leaves the machine and the test can see what would have been sent
 to the AI. They mainly guard permissions (a client cannot reach another
@@ -161,5 +200,6 @@ and running costs, approving every plan before work and checking the
 result.
 
 The assistant was built in five days (Nov 4–8, 2026), step by step with
-a plan before the work and a summary after it. Every step got tests, and
+a plan before the work and a summary after it; customer support was added
+as an extension on Nov 21, 2026. Every step got tests, and
 only after the whole suite passed was it reported as done.

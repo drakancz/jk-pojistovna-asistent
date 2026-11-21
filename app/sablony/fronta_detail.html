@@ -1,0 +1,67 @@
+{% extends "zaklad.html" %}
+{% set aktivni = "fronta" %}
+{% block titulek %}Dotaz klienta{% endblock %}
+{% block obsah %}
+<p><a href="/fronta">← Fronta dotazů</a></p>
+<h1>Dotaz klienta</h1>
+{% if zprava %}<div class="upozorneni ok" role="status">{{ zprava }}</div>{% endif %}
+{% if chyba %}<div class="upozorneni chyba" role="alert">{{ chyba }}</div>{% endif %}
+
+<section class="karta" aria-labelledby="nadpis-dotaz">
+  <h2 id="nadpis-dotaz">Dotaz</h2>
+  <dl class="udaje">
+    <dt>Klient</dt><dd id="klient-dotazu">{{ dotaz.klient.jmeno }}</dd>
+    <dt>Odesláno</dt><dd>{{ dotaz.vytvoreno|cas }}</dd>
+    <dt>Stav</dt><dd><span class="stav stav-dotaz-{{ dotaz.stav|lower }}" id="stav-dotazu">{{ NAZVY_STAVU[dotaz.stav] }}</span></dd>
+  </dl>
+  <p class="text-dotazu" id="text-dotazu">{{ dotaz.text }}</p>
+</section>
+
+<section class="karta" aria-labelledby="nadpis-navrh">
+  <h2 id="nadpis-navrh">Návrh odpovědi od AI</h2>
+  {% if dotaz.navrh %}
+  <p class="tlumene">Klient návrh nevidí. Připraveno {{ dotaz.navrh_vytvoren|cas }} jen z podmínek a smluv tohoto klienta — zkontrolujte citace.</p>
+  <p class="odpoved" id="navrh">
+    {%- for cast in dotaz.navrh.casti -%}
+      {{ cast.text }}{% for c in cast.zdroje %}<sup><a href="#zdroj-{{ c }}" aria-label="zdroj {{ c }}">[{{ c }}]</a></sup>{% endfor %}
+    {%- endfor -%}
+  </p>
+  <h3>Zdroje</h3>
+  <ol class="zdroje">
+    {% for z in dotaz.navrh.zdroje %}
+    <li class="zdroj" id="zdroj-{{ z.cislo }}" value="{{ z.cislo }}">
+      <p class="nalez-zdroj">
+        {% if uzivatel.role == "ADMIN" %}<a href="/dokumenty/{{ z.dokument_id }}">{{ z.dokument }}</a>{% else %}<strong>{{ z.dokument }}</strong>{% endif %}
+        · strana {{ z.strana }}{% if z.nadpis %} · {{ z.nadpis }}{% endif %}
+      </p>
+      <p class="text-uryvku">{{ z.text }}</p>
+    </li>
+    {% endfor %}
+  </ol>
+  {% elif dotaz.duvod %}
+  <p class="upozorneni info" id="bez-navrhu">Návrh není: {{ DUVODY.get(dotaz.duvod, dotaz.duvod) }} Odpověď je potřeba napsat ručně.</p>
+  {% else %}
+  <p class="tlumene">Návrh zatím není.</p>
+  {% endif %}
+</section>
+
+<section class="karta" aria-labelledby="nadpis-odpoved">
+  <h2 id="nadpis-odpoved">Odpověď klientovi</h2>
+  {% if dotaz.stav == "ODPOVEZENO" %}
+  <p class="dotaz-meta tlumene" id="kdo-odpovedel">Odesláno {{ dotaz.odpovezeno|cas }}{% if dotaz.odpovedel %} · {{ dotaz.odpovedel.jmeno }}{% endif %}{% if dotaz.precteno %} · klient ji už otevřel{% endif %}</p>
+  <p class="text-dotazu" id="odeslana-odpoved">{{ dotaz.odpoved }}</p>
+  {% if zpusob %}<p class="tlumene">Oproti návrhu AI: <strong id="zpusob-odpovedi">{{ NAZVY_ZPUSOBU[zpusob] }}</strong></p>{% endif %}
+  {% elif uzivatel.role == "PODPORA" %}
+  <form method="post" action="/fronta/{{ dotaz.id }}/odpovedet">
+    <input type="hidden" name="csrf" value="{{ sezeni.csrf }}">
+    <label for="odpoved">Text odpovědi</label>
+    <textarea id="odpoved" name="odpoved" rows="8" required maxlength="{{ max_odpoved }}"
+              aria-describedby="napoveda-odpoved">{{ odpoved or '' }}</textarea>
+    <p class="napoveda" id="napoveda-odpoved">{% if dotaz.navrh %}Předvyplněno návrhem AI bez čísel citací — zkontrolujte ho proti zdrojům a upravte.{% else %}Návrh od AI není, napište odpověď sami.{% endif %} Klient uvidí jen to, co odešlete. Odeslat jde jen jednou.</p>
+    <div class="akce"><button type="submit">Odeslat klientovi</button></div>
+  </form>
+  {% else %}
+  <p class="tlumene">Zatím neodpovězeno. Odpovídá pracovník podpory.</p>
+  {% endif %}
+</section>
+{% endblock %}

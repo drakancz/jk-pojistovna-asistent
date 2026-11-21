@@ -109,6 +109,7 @@ button.odkaz { background: none; border: none; padding: 0; color: var(--brand); 
 .upozorneni { padding: 0.75rem 1rem; border-radius: 8px; margin-bottom: 1rem; }
 .upozorneni.chyba { background: var(--danger-soft); color: var(--ink); border: 1px solid var(--danger); }
 .upozorneni.ok { background: var(--ok-soft); color: var(--ink); border: 1px solid var(--ok); }
+.upozorneni.info { background: var(--brand-soft); color: var(--ink); border: 1px solid var(--brand); }
 
 .tabulka-obal { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; }
@@ -126,7 +127,7 @@ th { font-size: 0.9rem; color: var(--muted); font-weight: 600; }
 }
 
 /* Stav čtení dokumentu: barva písma + rámeček, ne průhlednost (kontrast). */
-.stav { display: inline-block; font-size: 0.85rem; font-weight: 600; padding: 0.05rem 0.5rem; border-radius: 6px; border: 1px solid var(--line-strong); }
+.stav { display: inline-block; white-space: nowrap; font-size: 0.85rem; font-weight: 600; padding: 0.05rem 0.5rem; border-radius: 6px; border: 1px solid var(--line-strong); }
 .stav-precteno { color: var(--ok); border-color: var(--ok); background: var(--ok-soft); }
 .stav-chyba { color: var(--danger); border-color: var(--danger); background: var(--danger-soft); }
 .stav-ceka, .stav-cte_se, .stav-ceka_na_ocr, .stav-probiha, .stav-ceka_na_ai { color: var(--ink); background: var(--surface-2); }
@@ -224,3 +225,18 @@ table.polozky th:nth-child(2), table.polozky th:nth-child(3) { width: 9rem; }
 .ukazka-ucty form { margin: 0; }
 .ukazka-ucty button { width: 100%; }
 .ukazka-ucty .napoveda { margin: 0.25rem 0 0; overflow-wrap: anywhere; }
+
+/* Zákaznická podpora (krok 7A) */
+.dotazy { list-style: none; margin: 0; padding: 0; }
+.dotaz { padding: 0.75rem 0; border-bottom: 1px solid var(--line); }
+.dotaz:last-child { border-bottom: none; }
+.dotaz-text { overflow-wrap: anywhere; }
+.dotaz-meta { margin: 0.35rem 0 0; display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; align-items: center; }
+.text-dotazu { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--surface-2); border-radius: 8px; padding: 0.75rem; }
+.zalozky { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; margin: 0 0 1rem; }
+.zalozky a { text-decoration: none; padding: 0.25rem 0; }
+.zalozky a[aria-current="page"] { font-weight: 600; border-bottom: 2px solid var(--brand); }
+.stav-dotaz-novy, .stav-dotaz-ceka { color: var(--ink); background: var(--surface-2); }
+.stav-dotaz-potrebuje_cloveka { color: var(--danger); border-color: var(--danger); background: var(--danger-soft); }
+.stav-dotaz-odpovezeno { color: var(--ok); border-color: var(--ok); background: var(--ok-soft); }
+.stav-nova-odpoved { color: var(--brand-ink); border-color: var(--brand); background: var(--brand); }

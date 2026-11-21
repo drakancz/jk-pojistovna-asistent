@@ -1,0 +1,52 @@
+{% extends "zaklad.html" %}
+{% set aktivni = "fronta" %}
+{% block titulek %}Přehled kvality{% endblock %}
+{% block obsah %}
+<p><a href="/fronta">← Fronta dotazů</a></p>
+<h1>Přehled kvality</h1>
+<p class="tlumene">Jak pracovníci podpory naložili s návrhy odpovědí od AI a jak rychle klientům odpovídají. Za celou dobu provozu.</p>
+
+<section class="karta" aria-labelledby="nadpis-souhrn">
+  <h2 id="nadpis-souhrn">Dotazy</h2>
+  <dl class="udaje">
+    <dt>Všechny dotazy</dt><dd id="pocet-celkem">{{ p.celkem }}</dd>
+    <dt>Odpovězené</dt><dd id="pocet-odpovezeno">{{ p.odpovezeno }}</dd>
+    <dt>Čekají na odpověď</dt><dd id="pocet-ceka">{{ p.ceka }}</dd>
+    <dt>Průměrná doba odpovědi</dt><dd id="doba-prumer">{{ p.prumer }}</dd>
+    <dt>Typická doba (medián)</dt><dd id="doba-median">{{ p.median }}</dd>
+  </dl>
+</section>
+
+<section class="karta" aria-labelledby="nadpis-zpusoby">
+  <h2 id="nadpis-zpusoby">Odeslané odpovědi oproti návrhu AI</h2>
+  {% if p.odpovezeno %}
+  <div class="tabulka-obal">
+    <table class="kvalita" id="zpusoby">
+      <thead><tr><th>Jak</th><th>Počet</th><th>Podíl</th></tr></thead>
+      <tbody>
+        {% for klic, nazev in NAZVY_ZPUSOBU.items() %}
+        <tr>
+          <td data-popis="Jak">{{ nazev }}</td>
+          <td data-popis="Počet" id="pocet-{{ klic }}">{{ p.zpusoby[klic] }}</td>
+          <td data-popis="Podíl">{{ p.procenta[klic] }} %</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="tlumene">Zatím žádná odeslaná odpověď.</p>
+  {% endif %}
+  <p class="napoveda">Beze změny = odeslán návrh AI tak, jak byl. Upraveno = text vychází z návrhu (aspoň zhruba z poloviny). Od nuly = návrh nebyl, nebo ho pracovník celý přepsal.</p>
+</section>
+
+<section class="karta" aria-labelledby="nadpis-navrhy">
+  <h2 id="nadpis-navrhy">Návrhy od AI</h2>
+  <dl class="udaje">
+    <dt>Dotazy s návrhem</dt><dd id="pocet-s-navrhem">{{ p.s_navrhem }}</dd>
+    {% for klic, nazev in DUVODY.items() %}
+    <dt>Bez návrhu: {{ nazev }}</dt><dd id="duvod-{{ klic }}">{{ p.duvody.get(klic, 0) }}</dd>
+    {% endfor %}
+  </dl>
+</section>
+{% endblock %}

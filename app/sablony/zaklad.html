@@ -18,6 +18,12 @@
         <ul class="menu">
           <li><a href="/" {% if aktivni == "prehled" %}aria-current="page"{% endif %}>Přehled</a></li>
           <li><a href="/asistent" {% if aktivni == "asistent" %}aria-current="page"{% endif %}>Asistent</a></li>
+          {% if uzivatel.role == "KLIENT" %}
+          <li><a href="/podpora" {% if aktivni == "podpora" %}aria-current="page"{% endif %}>Podpora</a></li>
+          {% endif %}
+          {% if uzivatel.role in ("ADMIN", "PODPORA") %}
+          <li><a href="/fronta" {% if aktivni == "fronta" %}aria-current="page"{% endif %}>Fronta dotazů</a></li>
+          {% endif %}
           {% if uzivatel.role in ("ADMIN", "LIKVIDACE") %}
           <li><a href="/hledani" {% if aktivni == "hledani" %}aria-current="page"{% endif %}>Vyhledávání</a></li>
           <li><a href="/hlaseni" {% if aktivni == "hlaseni" %}aria-current="page"{% endif %}>Hlášení škody</a></li>

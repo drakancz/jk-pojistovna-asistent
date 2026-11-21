@@ -18,6 +18,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    false,
     func,
 )
 from pgvector.sqlalchemy import Vector
@@ -33,12 +34,15 @@ class Role(enum.StrEnum):
     KLIENT = "KLIENT"
     LIKVIDACE = "LIKVIDACE"
     ADMIN = "ADMIN"
+    # Zákaznická podpora (fáze 7, Jakub 21. 11. 2026): vyřizuje dotazy klientů.
+    PODPORA = "PODPORA"
 
 
 NAZVY_ROLI = {
     Role.KLIENT: "Klient",
     Role.LIKVIDACE: "Pracovník likvidace",
     Role.ADMIN: "Administrátor",
+    Role.PODPORA: "Pracovník podpory",
 }
 
 
@@ -346,3 +350,69 @@ class UkazkaStav(Zaklad):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     posledni_obnova: Mapped[date] = mapped_column(Date, nullable=False)
+
+
+class StavDotazu(enum.StrEnum):
+    """Kde je dotaz klienta na podporu (fáze 7). NOVY = čeká na návrh od AI
+    nebo na pracovníka podpory, POTREBUJE_CLOVEKA = AI nenašla odpověď
+    v dokumentech (krok 7B), ODPOVEZENO = odpověď schválená člověkem (7C)."""
+
+    NOVY = "NOVY"
+    POTREBUJE_CLOVEKA = "POTREBUJE_CLOVEKA"
+    ODPOVEZENO = "ODPOVEZENO"
+
+
+# Jak stav vidí podpora a administrátor ve frontě.
+NAZVY_STAVU_DOTAZU = {
+    StavDotazu.NOVY: "Nový",
+    StavDotazu.POTREBUJE_CLOVEKA: "Čeká na člověka",
+    StavDotazu.ODPOVEZENO: "Odpovězeno",
+}
+# Jak ho vidí klient: interní rozdělení fronty ho nezajímá.
+NAZVY_STAVU_DOTAZU_KLIENT = {
+    StavDotazu.NOVY: "Čeká na odpověď",
+    StavDotazu.POTREBUJE_CLOVEKA: "Čeká na odpověď",
+    StavDotazu.ODPOVEZENO: "Odpovězeno",
+}
+# Krok 7B: proč AI návrh odpovědi nepřipravila (vidí podpora ve frontě).
+DUVODY_BEZ_NAVRHU = {
+    "bez_citace": "AI v dokumentech klienta odpověď nenašla.",
+    "limit": "Denní limit otázek na AI je vyčerpaný.",
+    "vypnuto": "AI je vypnutá (na serveru chybí klíč).",
+    "chyba": "Služba AI neodpověděla.",
+}
+
+
+class DotazPodpory(Zaklad):
+    """Dotaz klienta na zákaznickou podporu (krok 7A). Na rozdíl od otázky
+    asistentovi se text ukládá — podpora na něj odpovídá později. Klient
+    vidí jen své dotazy (podmínka v dotazu, `app/routy/podpora.py`)."""
+
+    __tablename__ = "dotazy_podpory"
+    __table_args__ = (Index("ix_dotazy_podpory_stav_vytvoreno", "stav", "vytvoreno"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    klient_id: Mapped[int] = mapped_column(
+        ForeignKey("uzivatele.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+    stav: Mapped[StavDotazu] = mapped_column(
+        Enum(StavDotazu, name="stav_dotazu"), nullable=False, server_default=StavDotazu.NOVY.value
+    )
+    vytvoreno: Mapped[datetime] = _cas()
+    # Krok 7B: návrh odpovědi od AI — části textu s čísly zdrojů a citované
+    # úryvky, jak byly v okamžiku návrhu. Klient ho nevidí nikdy.
+    navrh: Mapped[dict | None] = mapped_column(JSON)
+    navrh_vytvoren: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Proč návrh není (klíč z DUVODY_BEZ_NAVRHU).
+    duvod: Mapped[str | None] = mapped_column(String(20))
+    # Krok 7C: odpověď, kterou pracovník podpory schválil a odeslal.
+    # Klient ji vidí až po odeslání; návrh AI zůstává uložený vedle (7D).
+    odpoved: Mapped[str | None] = mapped_column(Text)
+    odpovedel_id: Mapped[int | None] = mapped_column(ForeignKey("uzivatele.id", ondelete="RESTRICT"))
+    odpovezeno: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Značka „Nová odpověď“ u klienta, dokud odpověď neotevře.
+    precteno: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=false())
+
+    klient: Mapped[Uzivatel] = relationship(foreign_keys=[klient_id], lazy="joined")
+    odpovedel: Mapped[Uzivatel | None] = relationship(foreign_keys=[odpovedel_id], lazy="joined")

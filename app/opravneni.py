@@ -45,3 +45,10 @@ Administrator = Annotated[Sezeni, Depends(vyzaduj_roli(Role.ADMIN))]
 Zamestnanec = Annotated[Sezeni, Depends(vyzaduj_roli(Role.ADMIN, Role.LIKVIDACE))]
 # Jen pracovník likvidace: opravuje a potvrzuje vytěžené údaje (krok 4C).
 Likvidace = Annotated[Sezeni, Depends(vyzaduj_roli(Role.LIKVIDACE))]
+# Jen klient: posílá dotazy na podporu a vidí své (krok 7A).
+Klient = Annotated[Sezeni, Depends(vyzaduj_roli(Role.KLIENT))]
+# Fronta dotazů (krok 7A): pracovník podpory vyřizuje, administrátor jen
+# prohlíží (Jakub, 21. 11. 2026). Likvidace a klient 404.
+FrontaPodpory = Annotated[Sezeni, Depends(vyzaduj_roli(Role.PODPORA, Role.ADMIN))]
+# Jen pracovník podpory: odpovídá na dotazy (krok 7C). Administrátor ne.
+PracovnikPodpory = Annotated[Sezeni, Depends(vyzaduj_roli(Role.PODPORA))]

@@ -7,6 +7,8 @@ Běží jen v testovacím profilu Dockeru (`compose.yaml`, služba
                           s bloky search_result cituje první z nich;
                           otázka s „kurz eura“ → „nevím“ bez citace,
                           s „podvrh“ → citace na úryvek, který nepřišel;
+                          s „zkouška poznámky“ → nadpis na začátku a poznámka
+                          pro pracovníka na konci (jako skutečný model 21. 11.)
                           s output_config.format (vytěžení hlášení, krok 4B)
                           → správné údaje prvního ukázkového hlášení (1001)
     POST /v1/messages/batches, GET …/{id}, GET …/{id}/results
@@ -72,11 +74,20 @@ def _odpoved_asistenta(vysledky: list[dict], otazka: str) -> list[dict]:
         "start_block_index": 0,
         "end_block_index": 1,
     }
-    return [
+    odpoved = [
         # Markdown jako skutečný model; stránka ho má odstranit (bez_markdownu).
         {"type": "text", "text": "## Shrnutí\n**Podle dokumentů:** "},
         {"type": "text", "text": "odpověď napodobeniny z prvního úryvku.", "citations": [citace]},
     ]
+    if "zkouška poznámky" in otazka.lower():
+        odpoved.insert(0, {"type": "text", "text": "**Návrh odpovědi klientovi:**\n\n"})
+        odpoved.append(
+            {
+                "type": "text",
+                "text": "\n\nS pozdravem a přáním hezkého dne\n\n---\n\n**Poznámka pro pracovníka (není určena klientovi):** interní text napodobeniny.",
+            }
+        )
+    return odpoved
 
 
 def _prevod_otazky(telo: dict):
