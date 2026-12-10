@@ -14,9 +14,19 @@ has not approved.
 It is a portfolio demo; all documents and data are made up. The app and
 the documents are in Czech.
 
-**Try it:** [live demo](https://asistent-dokumenty-dev.up.railway.app/prihlaseni) (wakes up from sleep in up to half a minute) — on the sign-in page, just click
+**Try it:** [live demo](https://asistent-dokumenty-dev.up.railway.app/prihlaseni) (wakes up from sleep in a few seconds) — on the sign-in page, just click
 “Vyzkoušet jako Klient / Pracovník likvidace / Pracovník podpory / Administrátor”
 (client / claims handler / support agent / administrator).
+
+## What it saves a company
+
+- **Staff no longer search dozens of pages of policy terms** — they get the
+  answer with a page reference and can verify it in moments.
+- **Data from scanned claim forms is not retyped by hand** — AI pre-fills
+  it, a person only checks it.
+- **AI drafts the reply to the client**, the agent just edits and sends it —
+  faster support without the risk of the client getting an unverified answer.
+- **Clients answer simple questions about their own policy themselves.**
 
 ## Screenshots
 

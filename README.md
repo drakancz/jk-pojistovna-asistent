@@ -13,9 +13,20 @@ nic, co neschválil člověk.
 
 Je to ukázka do portfolia, všechny dokumenty a údaje jsou vymyšlené.
 
-**Vyzkoušejte si to:** [živá ukázka](https://asistent-dokumenty-dev.up.railway.app/prihlaseni) (po nečinnosti se probouzí až půl minuty) — na přihlašovací
+**Vyzkoušejte si to:** [živá ukázka](https://asistent-dokumenty-dev.up.railway.app/prihlaseni) (po nečinnosti se probouzí několik sekund) — na přihlašovací
 stránce stačí kliknout na „Vyzkoušet jako Klient / Pracovník likvidace /
 Pracovník podpory / Administrátor“.
+
+## Co to firmě ušetří
+
+- **Pracovník nehledá odpověď v desítkách stran podmínek** — dostane ji
+  s odkazem na stránku a během chvíle si ji ověří.
+- **Údaje z naskenovaného hlášení škody se nepřepisují ručně** — AI je
+  předvyplní, člověk jen zkontroluje.
+- **Odpověď klientovi připraví AI jako návrh**, pracovník ji jen upraví
+  a odešle — rychlejší podpora bez rizika, že klient dostane neověřenou
+  odpověď.
+- **Klient si jednoduché dotazy na svou smlouvu zodpoví sám.**
 
 ## Snímky
 
