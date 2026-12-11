@@ -13,7 +13,7 @@ nic, co neschválil člověk.
 
 Je to ukázka do portfolia, všechny dokumenty a údaje jsou vymyšlené.
 
-**Vyzkoušejte si to:** [živá ukázka](https://asistent-dokumenty-dev.up.railway.app/prihlaseni) (po nečinnosti se probouzí několik sekund) — na přihlašovací
+**Vyzkoušejte si to:** [živá ukázka](https://asistent.jakubkostan.cz/prihlaseni) (po nečinnosti se probouzí několik sekund) — na přihlašovací
 stránce stačí kliknout na „Vyzkoušet jako Klient / Pracovník likvidace /
 Pracovník podpory / Administrátor“.
 

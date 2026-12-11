@@ -14,7 +14,7 @@ has not approved.
 It is a portfolio demo; all documents and data are made up. The app and
 the documents are in Czech.
 
-**Try it:** [live demo](https://asistent-dokumenty-dev.up.railway.app/prihlaseni) (wakes up from sleep in a few seconds) — on the sign-in page, just click
+**Try it:** [live demo](https://asistent.jakubkostan.cz/prihlaseni) (wakes up from sleep in a few seconds) — on the sign-in page, just click
 “Vyzkoušet jako Klient / Pracovník likvidace / Pracovník podpory / Administrátor”
 (client / claims handler / support agent / administrator).
 
